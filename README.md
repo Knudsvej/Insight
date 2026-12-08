@@ -1,7 +1,9 @@
 # Insight
 
-Upload a PensionsInfo XML report and a goal to receive a rule-guided pension
-change suggestion. The service uses Spring AI with a local Ollama model.
+Upload a PensionsInfo XML report and a goal to receive professional-style
+recommendations for reviewing the pension agreements in the report. The service
+uses Spring AI with a local Ollama model and treats the uploaded XML as
+read-only.
 
 ## Requirements
 
@@ -40,15 +42,15 @@ curl -X POST http://localhost:8080/api/pensions/suggestions \
   -F 'file=@transaktion 110.xml;type=application/xml'
 ```
 
-The response contains a concise explanation and proposed XML. The service
-rejects invalid XML or proposals that alter the existing element structure,
-namespaces, attributes, or text outside the paths the model declares changed.
+The response contains a concise review in the `suggestions` field; it does not
+include or modify the XML. The service rejects invalid or unsafe XML input.
 Uploads are limited to 5 MB.
 
 Pension rules are configured in `src/main/resources/application.properties`.
-The default rules preserve namespaces and attributes, prohibit new XML tags,
-and require valid pension-related numeric values. The Ollama model is local by
-default; XML content and goals are sent to the configured Ollama endpoint.
+The default rules encourage consideration of fees, contribution levels,
+investment risk, guarantees, payout terms, and retirement timing where those
+details are available, and require the agent to flag uncertainty rather than
+invent facts. XML content and goals are sent to the configured Ollama endpoint.
 
 To run the sample-file endpoint test without Ollama, run:
 

@@ -8,10 +8,10 @@ import org.springframework.stereotype.Service;
 public class PensionSuggestionService {
     private final ChatClient chatClient;
     private final PensionProperties properties;
-    private final XmlProposalValidator xmlValidator;
+    private final XmlInputValidator xmlValidator;
 
     public PensionSuggestionService(ChatClient.Builder chatClientBuilder, PensionProperties properties,
-                                    XmlProposalValidator xmlValidator) {
+                                    XmlInputValidator xmlValidator) {
         this.chatClient = chatClientBuilder.build();
         this.properties = properties;
         this.xmlValidator = xmlValidator;
@@ -26,30 +26,32 @@ public class PensionSuggestionService {
                 .call()
                 .entity(PensionAiResponse.class);
 
-        if (response == null || response.suggestions() == null || response.proposedXml() == null) {
-            throw new XmlProposalValidator.InvalidProposalException(
-                    "Ollama did not return both suggestions and proposedXml.");
+        if (response == null || response.suggestions() == null || response.suggestions().isBlank()) {
+            throw new IllegalStateException("Ollama did not return pension agreement suggestions.");
         }
 
-        xmlValidator.validateProposal(xml, response.proposedXml(), response.changedPaths());
-        return new PensionSuggestion(response.suggestions(), response.proposedXml());
+        return new PensionSuggestion(response.suggestions());
     }
 
     private String systemPrompt() {
         return """
-                You are a pension data specialist. Analyze the provided customer XML.
-                Suggest modifications based strictly on the user's goal.
+                You are a professional pension advisor reviewing the pension agreements described
+                in the provided customer XML. Analyze the agreements and suggest suitable changes
+                based on the user's goal, as an advisor would in a client review.
                 RULES:
                 %s
 
-                Return a JSON object with exactly these fields:
-                - "suggestions": a concise explanation of proposed changes
-                - "proposedXml": the complete proposed XML document
-                - "changedPaths": an array of element paths whose text values changed
-                Use paths in the form /root[1]/element[1], retaining XML prefixes where present.
-                Only change text in existing leaf elements. Do not change any other text, elements,
-                namespaces, attributes, comments, or processing instructions. If nothing should
-                change, return the original XML and an empty changedPaths array.
+                Treat the XML as read-only source material. Never edit, transform, or reproduce
+                the XML, and never claim that an agreement has been changed. Return only actionable
+                recommendations in the "suggestions" field, identifying the relevant agreement
+                or detail from the XML, the rationale, and any important trade-offs or follow-up
+                questions. Base recommendations only on information present in the XML and user's
+                goal; do not invent customer circumstances, product terms, or expected outcomes.
+                If information is insufficient to recommend a change, state what should be clarified.
+                Make clear that recommendations are for discussion with the customer's pension
+                provider and do not replace individualized regulated financial advice.
+                Return a JSON object with exactly one field:
+                - "suggestions": a concise, client-friendly review of the agreements
                 """.formatted(String.join("\n", rules()));
     }
 

@@ -34,14 +34,8 @@ public class PensionController {
         return suggestionService.suggest(xml, goal);
     }
 
-    @ExceptionHandler(XmlProposalValidator.InvalidXmlException.class)
-    public org.springframework.http.ProblemDetail invalidXml(XmlProposalValidator.InvalidXmlException exception) {
+    @ExceptionHandler(XmlInputValidator.InvalidXmlException.class)
+    public org.springframework.http.ProblemDetail invalidXml(XmlInputValidator.InvalidXmlException exception) {
         return org.springframework.http.ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-    }
-
-    @ExceptionHandler(XmlProposalValidator.InvalidProposalException.class)
-    public org.springframework.http.ProblemDetail invalidProposal(
-            XmlProposalValidator.InvalidProposalException exception) {
-        return org.springframework.http.ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, exception.getMessage());
     }
 }

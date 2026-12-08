@@ -41,11 +41,11 @@ class PensionApplicationWithSampleXmlTest {
         when(request.user(anyString())).thenReturn(request);
         when(request.call()).thenReturn(response);
         when(response.entity(PensionAiResponse.class))
-                .thenReturn(new PensionAiResponse("No changes requested.", xml, List.of()));
+                .thenReturn(new PensionAiResponse("Review the contribution level with the provider."));
 
         PensionSuggestionService service = new PensionSuggestionService(
                 chatClientBuilder, new PensionProperties(List.of("Preserve the XML structure.")),
-                new XmlProposalValidator());
+                new XmlInputValidator());
         MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new PensionController(service)).build();
         MockMultipartFile file = new MockMultipartFile(
                 "file", xmlPath.getFileName().toString(), "application/xml", xml.getBytes(StandardCharsets.UTF_8));
@@ -55,12 +55,16 @@ class PensionApplicationWithSampleXmlTest {
                         .file(file)
                         .param("goal", goal))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.suggestions").value("No changes requested."))
-                .andExpect(jsonPath("$.proposedXml").isNotEmpty());
+                .andExpect(jsonPath("$.suggestions").value("Review the contribution level with the provider."))
+                .andExpect(jsonPath("$.proposedXml").doesNotExist());
 
         ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> systemPrompt = ArgumentCaptor.forClass(String.class);
         verify(request).user(userPrompt.capture());
+        verify(request).system(systemPrompt.capture());
         assertTrue(userPrompt.getValue().contains(goal));
         assertTrue(userPrompt.getValue().contains(xml));
+        assertTrue(systemPrompt.getValue().contains("Never edit, transform, or reproduce"));
+        assertTrue(systemPrompt.getValue().contains("professional pension advisor"));
     }
 }
